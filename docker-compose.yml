@@ -1,0 +1,49 @@
+version: '3.3'
+
+services:
+  backend:
+    build: ./backend
+    container_name: ai-health-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DASHSCOPE_API_KEY=sk-8151dcc2b9d14d2f8cca724b1cd73357
+      - SECRET_KEY=your-secret-key-change-in-production
+      - DATABASE_URL=sqlite:///./database/health_assistant.db
+    volumes:
+      - ./uploads:/app/uploads
+      - ./backend_data:/app/data
+      - ./database:/app/database
+    networks:
+      - ai-health-network
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: ai-health-frontend
+    networks:
+      - ai-health-network
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    container_name: ai-health-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./frontend/dist:/usr/share/nginx/html
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - ai-health-network
+    restart: unless-stopped
+
+networks:
+  ai-health-network:
+    driver: bridge
+
+volumes:
+  uploads:
+  backend_data:
